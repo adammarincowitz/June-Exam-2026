@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Gr 11 June 2026 Study Timetable</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f4f8; color: #212121; font-size: 10px; }
+.page { max-width: 100%; margin: 0 auto; padding: 10px 12px; }
+
+.header { background: #00695C; color: white; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.header h1 { font-size: 16px; font-weight: 700; }
+.header p { font-size: 9px; color: #B2DFDB; margin-top: 2px; }
+.header-btns { display: flex; gap: 8px; flex-shrink: 0; }
+.btn { background: white; color: #00695C; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.btn.danger { background: #ffebee; color: #b71c1c; }
+
+.stats-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 10px; }
+.stat-card { background: white; border-radius: 8px; border: 1px solid #CFD8DC; padding: 8px 10px; text-align: center; }
+.stat-val { font-size: 18px; font-weight: 700; color: #00695C; line-height: 1; }
+.stat-label { font-size: 8.5px; color: #78909C; margin-top: 2px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+.stat-card.highlight { border-color: #00695C; background: #E0F2F1; }
+.stat-card.highlight .stat-val { color: #004D40; }
+
+.progress-wrap { background: white; border-radius: 8px; border: 1px solid #CFD8DC; padding: 8px 12px; margin-bottom: 8px; }
+.progress-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.progress-top span { font-size: 10px; font-weight: 700; color: #455A64; }
+.progress-track { background: #ECEFF1; border-radius: 6px; height: 10px; overflow: hidden; }
+.progress-fill { background: linear-gradient(90deg, #00897B, #00695C); height: 100%; border-radius: 6px; transition: width 0.4s ease; }
+.progress-subj { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.subj-pill { display: flex; align-items: center; gap: 4px; font-size: 9.5px; font-weight: 600; padding: 2px 8px; border-radius: 10px; }
+.subj-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; align-items: center; }
+.legend-label { font-size: 10px; font-weight: 600; color: #546E7A; margin-right: 2px; }
+.pill { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 8.5px; font-weight: 700; }
+
+.week-header { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; margin-top: 8px; }
+.week-label { font-size: 9.5px; font-weight: 700; color: #00695C; text-transform: uppercase; letter-spacing: 0.3px; }
+.week-badge { font-size: 9px; background: #FF8F00; color: white; padding: 1px 7px; border-radius: 8px; font-weight: 700; }
+
+.cal-grid { display: grid; border: 1px solid #B0BEC5; border-radius: 8px; overflow: hidden; margin-bottom: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.cal-grid-7 { grid-template-columns: repeat(7, minmax(0,1fr)); }
+.cal-grid-4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+
+.day-head { background: #ECEFF1; padding: 4px 5px; border-right: 1px solid #CFD8DC; }
+.day-head:last-child { border-right: none; }
+.day-name { font-size: 8px; font-weight: 700; color: #546E7A; text-transform: uppercase; letter-spacing: 0.3px; }
+.day-num { font-size: 13px; font-weight: 700; color: #263238; line-height: 1.2; }
+.day-month { font-size: 8px; color: #78909C; }
+
+.day-cell { border-right: 1px solid #E0E0E0; border-top: 1px solid #E0E0E0; padding: 3px 3px; min-height: 110px; background: white; vertical-align: top; position: relative; }
+.day-cell:last-child { border-right: none; }
+.day-cell.weekend { background: #FAFAFA; }
+.day-cell.exam-day { background: #FFF5F5; }
+.day-cell.test-day { background: #FFFBEF; }
+.day-cell.done-day { background: #F9FBF0; }
+
+/* Past day overlay */
+.day-cell.past-day::after { content: ''; position: absolute; inset: 0; background: rgba(200,210,210,0.4); pointer-events: none; }
+.day-head.past-head .day-num { color: #9E9E9E; }
+.day-head.past-head .day-name, .day-head.past-head .day-month { color: #BDBDBD; }
+.day-head.past-head { background: #F5F5F5; }
+.day-head.today-head { background: #E0F2F1; }
+.day-head.today-head .day-num { color: #00695C; font-size: 15px; }
+.day-cell.today-cell { border-left: 2px solid #00897B !important; }
+
+.ev { display: flex; align-items: flex-start; gap: 3px; margin-bottom: 2px; padding: 1px 4px 1px 3px; border-radius: 3px; font-size: 8.5px; font-weight: 600; line-height: 1.35; }
+.ev.has-check { flex-direction: column; gap: 1px; padding-bottom: 3px; cursor: pointer; }
+.ev.has-check .ev-top { display: flex; align-items: flex-start; gap: 4px; }
+.ev.has-check .ev-hrs { display: flex; align-items: center; gap: 3px; padding-left: 13px; }
+.ev.has-check .ev-hrs span { font-size: 7.5px; opacity: 0.8; font-weight: 600; }
+.ev.has-check .ev-hrs input { width: 36px; font-size: 7.5px; padding: 1px 3px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.2); background: rgba(255,255,255,0.4); color: inherit; font-weight: 700; }
+.ev input[type=checkbox] { margin-top: 1px; flex-shrink: 0; width: 10px; height: 10px; cursor: pointer; accent-color: #00695C; }
+.ev.review input[type=checkbox] { accent-color: #80CBC4; }
+.ev.exam input[type=checkbox] { accent-color: #80CBC4; }
+.ev.checked .ev-top span { text-decoration: line-through; opacity: 0.5; }
+
+.ev.exam    { background: #1A237E; color: white; }
+.ev.test    { background: #BF360C; color: white; }
+.ev.review  { background: #00695C; color: white; }
+.ev.church  { background: #7B1FA2; color: white; }
+.ev.free    { background: #E8F5E9; color: #2E7D32; font-style: italic; }
+.ev.study-maths     { background: #FFF3E0; color: #BF360C; border-left: 2px solid #E65100; }
+.ev.study-physics   { background: #FFEBEE; color: #B71C1C; border-left: 2px solid #C62828; }
+.ev.study-chem      { background: #F3E5F5; color: #4A148C; border-left: 2px solid #7B1FA2; }
+.ev.study-lifesci   { background: #F1F8E9; color: #1B5E20; border-left: 2px solid #2E7D32; }
+.ev.study-english   { background: #E3F2FD; color: #0D47A1; border-left: 2px solid #1565C0; }
+.ev.study-afrikaans { background: #E0F2F1; color: #004D40; border-left: 2px solid #00695C; }
+.ev.study-cat       { background: #FFF8E1; color: #BF6900; border-left: 2px solid #F57F17; }
+
+.notes { background: white; border: 1px solid #CFD8DC; border-radius: 8px; padding: 16px; margin-top: 12px; }
+.notes h2 { font-size: 14px; color: #00695C; margin-bottom: 12px; font-weight: 700; }
+.notes-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.note-item strong { color: #00695C; font-size: 10.5px; display: block; margin-bottom: 3px; font-weight: 700; }
+.note-item p { font-size: 10.5px; color: #424242; line-height: 1.5; }
+
+@media print {
+  body { background: white; }
+  .page { padding: 8px; }
+  .header-btns { display: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cal-grid { break-inside: avoid; }
+  @page { margin: 0.5cm; size: A4 landscape; }
+}
+
+
+
+.targets-section { background: white; border: 1px solid #CFD8DC; border-radius: 8px; padding: 20px; margin-top: 12px; }
+.targets-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; gap: 20px; }
+.targets-header h2 { font-size: 15px; color: #00695C; font-weight: 700; margin-bottom: 5px; }
+.targets-motivation { font-size: 10.5px; color: #546E7A; font-style: italic; max-width: 400px; line-height: 1.5; }
+.mantra-box { background: #212121; color: white; border-radius: 8px; padding: 12px 18px; text-align: center; flex-shrink: 0; }
+.mantra-text { font-size: 18px; font-weight: 700; letter-spacing: 2px; color: white; }
+.mantra-sub { font-size: 8.5px; color: #90A4AE; margin-top: 4px; font-style: italic; }
+.targets-body { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: start; }
+.targets-bars { display: flex; flex-direction: column; gap: 8px; }
+.target-row { display: flex; align-items: center; gap: 10px; }
+.target-subj { font-size: 10px; font-weight: 700; color: #455A64; width: 80px; flex-shrink: 0; }
+.target-bar-wrap { flex: 1; background: #ECEFF1; border-radius: 6px; height: 22px; overflow: hidden; }
+.target-bar { height: 100%; border-radius: 6px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; }
+.target-bar span { font-size: 10px; font-weight: 700; color: white; }
+.target-pts { font-size: 10px; font-weight: 700; color: #00695C; width: 36px; text-align: right; flex-shrink: 0; }
+.aps-box { background: #E8F5E9; border: 1px solid #A5D6A7; border-radius: 8px; padding: 14px 18px; min-width: 200px; text-align: center; }
+.aps-title { font-size: 10px; font-weight: 700; color: #2E7D32; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.aps-score { font-size: 42px; font-weight: 700; color: #1B5E20; line-height: 1; }
+.aps-score span { font-size: 18px; color: #66BB6A; }
+.aps-note { font-size: 8.5px; color: #558B2F; margin-top: 4px; margin-bottom: 10px; line-height: 1.4; }
+.aps-breakdown { text-align: left; margin-bottom: 10px; }
+.aps-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 9px; }
+.aps-row > span:first-child { width: 68px; font-weight: 600; color: #33691E; flex-shrink: 0; }
+.aps-row > span:last-child { width: 28px; text-align: right; font-weight: 700; color: #2E7D32; }
+.aps-dot-row { display: flex; gap: 2px; flex: 1; }
+.aps-dot { width: 10px; height: 10px; border-radius: 50%; background: #C8E6C9; flex-shrink: 0; display: inline-block; }
+.aps-dot.filled { background: #2E7D32; }
+.aps-req { font-size: 9px; color: #558B2F; border-top: 1px solid #A5D6A7; padding-top: 8px; }
+.aps-req strong { color: #1B5E20; }
+
+/* Subject-tinted reviews */
+.ev.review { background: #004D40; color: white; } /* default fallback */
+.ev.review-maths     { background: #BF360C; color: white; border-left: 3px solid #E65100; }
+.ev.review-physics   { background: #B71C1C; color: white; border-left: 3px solid #C62828; }
+.ev.review-chem      { background: #4A148C; color: white; border-left: 3px solid #7B1FA2; }
+.ev.review-lifesci   { background: #1B5E20; color: white; border-left: 3px solid #2E7D32; }
+.ev.review-english   { background: #0D47A1; color: white; border-left: 3px solid #1565C0; }
+.ev.review-afrikaans { background: #004D40; color: white; border-left: 3px solid #00695C; }
+.ev.review-cat       { background: #BF6900; color: white; border-left: 3px solid #F57F17; }
+.ev.review input[type=checkbox] { accent-color: rgba(255,255,255,0.8); }
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="header">
+  <div>
+    <h1>&#128197; Grade 11 &mdash; June 2026 Study Timetable</h1>
+    <p>7-4-3-2-1 Spaced Repetition &nbsp;|&nbsp; Maths &amp; Physics every other day &nbsp;|&nbsp; Weekdays 3&ndash;5pm &nbsp;|&nbsp; Church blocked Sundays &nbsp;|&nbsp; Chem Term Test: 26 May</p>
+  </div>
+  <div class="header-btns">
+    <button class="btn danger" onclick="resetAll()">&#8635; Reset</button>
+    <button class="btn" onclick="window.print()">&#128438; Print / PDF</button>
+  </div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat-card highlight"><div class="stat-val" id="stat-done">0</div><div class="stat-label">Sessions Done</div></div>
+  <div class="stat-card"><div class="stat-val" id="stat-left">—</div><div class="stat-label">Sessions Left</div></div>
+  <div class="stat-card"><div class="stat-val" id="stat-hours">0h</div><div class="stat-label">Study Hours Logged</div></div>
+  <div class="stat-card"><div class="stat-val" id="stat-exams">13</div><div class="stat-label">Exams Remaining</div></div>
+  <div class="stat-card"><div class="stat-val" id="stat-streak">0&#128293;</div><div class="stat-label">Day Streak</div></div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-top"><span>Overall Progress</span><span id="progress-pct">0% complete</span></div>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <div class="progress-subj" id="subj-pills"></div>
+</div>
+
+<div class="legend">
+  <span class="legend-label">Key:</span>
+  <span class="pill" style="background:#FFF3E0;color:#BF360C;border-left:2px solid #E65100">Maths</span>
+  <span class="pill" style="background:#FFEBEE;color:#B71C1C;border-left:2px solid #C62828">Physics</span>
+  <span class="pill" style="background:#F3E5F5;color:#4A148C;border-left:2px solid #7B1FA2">Chemistry</span>
+  <span class="pill" style="background:#F1F8E9;color:#1B5E20;border-left:2px solid #2E7D32">Life Sci</span>
+  <span class="pill" style="background:#E3F2FD;color:#0D47A1;border-left:2px solid #1565C0">English</span>
+  <span class="pill" style="background:#E0F2F1;color:#004D40;border-left:2px solid #00695C">Afrikaans</span>
+  <span class="pill" style="background:#FFF8E1;color:#BF6900;border-left:2px solid #F57F17">CAT</span>
+  &nbsp;
+  <span class="pill" style="background:#00695C;color:white">&#8635; Review</span>
+  <span class="pill" style="background:#BF360C;color:white">&#9733; Term Test</span>
+  <span class="pill" style="background:#1A237E;color:white">&#9733; Exam</span>
+  <span class="pill" style="background:#7B1FA2;color:white">&#9962; Church</span>
+  &nbsp;
+  <span style="font-size:9px;color:#78909C;font-style:italic">&#9744; Tick sessions to track progress &mdash; adjust hrs as needed</span>
+</div>
+
+<!-- helper macros via JS template -->
+<script>
+// Build ev HTML helpers
+function study(subj, cls, label, hrs, id) {
+  return `<label class="ev ${cls} has-check" data-subj="${subj}">
+    <div class="ev-top"><input type="checkbox" class="all-cb study-cb" data-subj="${subj}" data-id="${id}" onchange="updateStats()"><span>${label}</span></div>
+    <div class="ev-hrs"><span>hrs:</span><input type="number" class="hrs-input" min="0.5" max="8" step="0.5" value="${hrs}" oninput="updateStats()"></div>
+  </label>`;
+}
+function review(subj, label, id) {
+  const slugMap = {"Maths":"maths","Physics":"physics","Chem":"chem","Life Sci":"lifesci","English":"english","Afrikaans":"afrikaans","CAT":"cat"};
+  const slug = slugMap[subj] || "maths";
+  return `<label class="ev review review-${slug} has-check" data-subj="${subj}">
+    <div class="ev-top"><input type="checkbox" class="all-cb study-cb" data-subj="${subj}" data-id="${id}" onchange="updateStats()"><span>&#8635; ${label}</span></div>
+    <div class="ev-hrs"><span>hrs:</span><input type="number" class="hrs-input" min="0.5" max="8" step="0.5" value="1" oninput="updateStats()"></div>
+  </label>`;
+}
+function exam(label, id) {
+  return `<label class="ev exam has-check">
+    <div class="ev-top"><input type="checkbox" class="all-cb exam-cb" data-id="${id}" onchange="updateStats()"><span>&#9733; ${label}</span></div>
+  </label>`;
+}
+function church() { return `<div class="ev church">&#9962; Church 9:30am</div>`; }
+function free(label) { return `<div class="ev free">&#10003; ${label}</div>`; }
+function test(label, id) {
+  return `<label class="ev test has-check">
+    <div class="ev-top"><input type="checkbox" class="all-cb exam-cb" data-id="${id}" onchange="updateStats()"><span>&#9733; ${label}</span></div>
+  </label>`;
+}
+
+// Calendar data: [date, cells[]]
+// Each cell: { date, classes, content[] }
+const weeks = [
+  // Week 1: Thu 21 – Sun 24 May (4 days)
+  { label: "Week 1 &mdash; 18&ndash;24 May", cols: 7, note: "Chem Term Test countdown", days: [
+    { date:"2026-05-18", name:"MON", num:"18", month:"May", cls:"out-range", content:[]},
+    { date:"2026-05-19", name:"TUE", num:"19", month:"May", cls:"out-range", content:[]},
+    { date:"2026-05-20", name:"WED", num:"20", month:"May", cls:"out-range", content:[]},
+    { date:"2026-05-21", name:"THU", num:"21", month:"May", cls:"out-range", content:[()=>free("Sick day")]},
+    { date:"2026-05-22", name:"FRI", num:"22", month:"May", cls:"out-range", content:[()=>free("Sick day")]},
+    { date:"2026-05-23", name:"SAT", num:"23", month:"May", cls:"weekend", content:[
+      ()=>review("Chem","Rev: Chem Test (3d)","r3"),
+      
+      ]},
+    { date:"2026-05-24", name:"SUN", num:"24", month:"May", cls:"weekend", content:[
+      ()=>church(),
+      ()=>review("Chem","Rev: Chem Test (2d)","r4"),
+      
+    ]},
+  ]},
+
+  // Week 2: Mon 25 – Sun 31 May
+  { label: "Week 2 &mdash; 25&ndash;31 May", cols: 7, badge:"&#9733; Chem Term Test Tue 26", days: [
+    { date:"2026-05-25", name:"MON", num:"25", month:"May", cls:"", content:[
+      ()=>review("Chem","Rev: Chem Test (1d)","r5"),
+      
+    ]},
+    { date:"2026-05-26", name:"TUE", num:"26", month:"May", cls:"test-day", content:[
+      ()=>test("Chem Term Test","e1"),
+      ()=>study("Maths","study-maths","Study Maths",1,"s12"),
+      ()=>study("Physics","study-physics","Study Physics",1,"s13"),
+    ]},
+    { date:"2026-05-27", name:"WED", num:"27", month:"May", cls:"", content:[
+      ()=>review("Maths","Rev: Maths P1 (12d)","r6"),
+      ()=>study("Physics","study-physics","Study Physics",1,"s14"),
+      ()=>study("English","study-english","Study English",1,"s15"),
+    ]},
+    { date:"2026-05-28", name:"THU", num:"28", month:"May", cls:"", content:[
+      ()=>study("Maths","study-maths","Study Maths",1,"s16"),
+      ()=>study("Life Sci","study-lifesci","Study Life Sci",1,"s17"),
+    ]},
+    { date:"2026-05-29", name:"FRI", num:"29", month:"May", cls:"", content:[
+      ()=>review("CAT","Rev: CAT Prac (11d)","r7"),
+      ()=>study("Physics","study-physics","Study Physics",1,"s18"),
+      ()=>study("Life Sci","study-lifesci","Study Life Sci",1,"s19"),
+    ]},
+    { date:"2026-05-30", name:"SAT", num:"30", month:"May", cls:"weekend", content:[
+      ()=>study("Maths","study-maths","Study Maths",1.5,"s20"),
+      ()=>study("Physics","study-physics","Study Physics",1.5,"s21"),
+      ()=>study("Chem","study-chem","Study Chemistry",1,"s22"),
+      ()=>study("English","study-english","Study English",1,"s23"),
+    ]},
+    { date:"2026-05-31", name:"SUN", num:"31", month:"May", cls:"weekend", content:[
+      ()=>church(),
+      ()=>review("Maths","Rev: Maths P1 (8d)","r8"),
+      ()=>study("Maths","study-maths","Study Maths",1,"s24"),
+      ()=>study("Physics","study-physics","Study Physics",1,"s25"),
+    ]},
+  ]},
+
+  // Week 3: Mon 1 – Sun 7 Jun
+  { label: "Week 3 &mdash; 1&ndash;7 June", cols: 7, badge:"Maths P1 on Mon 8 — ramp up!", days: [
+    { date:"2026-06-01", name:"MON", num:"1", month:"Jun", cls:"", content:[
+      ()=>review("Maths","Rev: Maths P1 (7d)","r9"),
+      ()=>study("Physics","study-physics","Study Physics",1,"s26"),
+      ()=>study("Life Sci","study-lifesci","Study Life Sci",1,"s27"),
+    ]},
+    { date:"2026-06-02", name:"TUE", num:"2", month:"Jun", cls:"", content:[
+      ()=>review("CAT","Rev: CAT Prac (7d)","r10"),
+      ()=>study("Maths","study-maths","Study Maths",1,"s28"),
+      ()=>study("Life Sci","study-lifesci","Study Life Sci",1,"s29"),
+    ]},
+    { date:"2026-06-03", name:"WED", num:"3", month:"Jun", cls:"", content:[
+      ()=>review("Physics","Rev: Physics P1 (7d)","r11"),
+      ()=>study("Maths","study-maths","Study Maths",1,"s30"),
+      ()=>study("English","study-english","Study English",1,"s31"),
+    ]},
+    { date:"2026-06-04", name:"THU", num:"4", month:"Jun", cls:"", content:[
+      ()=>review("Maths","Rev: Maths P1 (4d)","r12"),
+      ()=>review("CAT","Rev: CAT Prac (5d)","r13"),
+      ()=>study("Physics","study-physics","Study Physics",1,"s32"),
+    
+      ()=>review("English","Rev: Eng P1 (7d)","r_e1"),
+    ]},
+    { date:"2026-06-05", name:"FRI", num:"5", month:"Jun", cls:"", content:[
+      ()=>review("Maths","Rev: Maths P1 (3d)","r14"),
+      ()=>review("Physics","Rev: Physics P1 (5d)","r15"),
+      ()=>study("Life Sci","study-lifesci","Study Life Sci",1,"s33"),
+    
+      ()=>review("CAT","Rev: CAT Prac (4d)","r_c1"),
+    
+      ()=>review("Life Sci","Rev: Life Sci P1 (7d)","r_l1"),
+    ]},
+    { date:"2026-06-06", name:"SAT", num:"6", month:"Jun", cls:"weekend", content:[
+      ()=>review("Maths","Rev: Maths P1 (2d)","r16"),
+      ()=>review("CAT","Rev: CAT Prac (3d)","r17"),
+      ()=>study("Maths","study-maths","Study Maths",2,"s34"),
+      ()=>study("Physics","study-physics","Study Physics",2,"s35"),
+    
+      ()=>review("Physics","Rev: Physics P1 (4d)","r_p1"),
+    ]},
+    { date:"2026-06-07", name:"SUN", num:"7", month:"Jun", cls:"weekend", content:[
+      ()=>church(),
+      ()=>review("Maths","Rev: Maths P1 (1d)","r18"),
+      ()=>review("CAT","Rev: CAT Prac (2d)","r19"),
+      ()=>review("Physics","Rev: Physics P1 (3d)","r20"),
+    
+      ()=>review("English","Rev: Eng P1 (4d)","r_e2"),
+    ]},
+  ]},
+
+  // Week 4: Mon 8 – Sun 14 Jun
+  { label: "Week 4 &mdash; 8&ndash;14 June", cols: 7, badge:"&#9888; Busiest week — 5 papers!", days: [
+    { date:"2026-06-08", name:"MON", num:"8", month:"Jun", cls:"exam-day", content:[
+      ()=>exam("Maths P1 — 8am","e2"),
+      ()=>review("CAT","Rev: CAT Prac (1d)","r21"),
+      ()=>review("Physics","Rev: Physics P1 (2d)","r22"),
+    
+      ()=>review("English","Rev: Eng P1 (3d)","r_e3"),
+    
+      ()=>review("Life Sci","Rev: Life Sci P1 (4d)","r_l2"),
+    
+      ()=>review("Maths","Rev: Maths P2 (7d)","r_m1"),
+    ]},
+    { date:"2026-06-09", name:"TUE", num:"9", month:"Jun", cls:"exam-day", content:[
+      ()=>exam("CAT Prac — 11am","e3"),
+      ()=>review("Physics","Rev: Physics P1 (1d)","r23"),
+      ()=>review("English","Rev: Eng P1 (2d)","r24"),
+    
+      ()=>review("Life Sci","Rev: Life Sci P1 (3d)","r_l3"),
+    ]},
+    { date:"2026-06-10", name:"WED", num:"10", month:"Jun", cls:"exam-day", content:[
+      ()=>exam("Physics P1 — 8am","e4"),
+      ()=>review("English","Rev: Eng P1 (1d)","r25"),
+      ()=>review("Life Sci","Rev: Life Sci P1 (2d)","r26"),
+    
+      ()=>review("Afrikaans","Rev: Afr P1 (7d)","r_a1"),
+    ]},
+    { date:"2026-06-11", name:"THU", num:"11", month:"Jun", cls:"exam-day", content:[
+      ()=>exam("English P1 — 8am","e5"),
+      ()=>review("Life Sci","Rev: Life Sci P1 (1d)","r27"),
+      ()=>review("Maths","Rev: Maths P2 (4d)","r28"),
+    ]},
+    { date:"2026-06-12", name:"FRI", num:"12", month:"Jun", cls:"exam-day", content:[
+      ()=>exam("Life Sci P1 — 8am","e6"),
+      ()=>exam("Life Sci P3 — 11am","e7"),
+      ()=>review("Maths","Rev: Maths P2 (3d)","r29"),
+    
+      ()=>review("English","Rev: Eng P2 (7d)","r_e4"),
+    ]},
+    { date:"2026-06-13", name:"SAT", num:"13", month:"Jun", cls:"weekend", content:[
+      ()=>review("Maths","Rev: Maths P2 (2d)","r30"),
+      ()=>study("Maths","study-maths","Study Maths",2,"s36"),
+      ()=>study("Life Sci","study-lifesci","Study Life Sci",1,"s37"),
+      ()=>study("English","study-english","Study English",1,"s38"),
+    
+      ()=>review("Afrikaans","Rev: Afr P1 (4d)","r_a2"),
+    ]},
+    { date:"2026-06-14", name:"SUN", num:"14", month:"Jun", cls:"weekend", content:[
+      ()=>church(),
+      ()=>review("Maths","Rev: Maths P2 (1d)","r31"),
+      ()=>study("Maths","study-maths","Study Maths",1.5,"s39"),
+      ()=>study("Physics","study-physics","Study Physics",1,"s40"),
+    
+      ()=>review("Afrikaans","Rev: Afr P1 (3d)","r_a3"),
+    ]},
+  ]},
+
+  // Week 5: Mon 15 – Sun 21 Jun
+  { label: "Week 5 &mdash; 15&ndash;21 June", cols: 7, badge:"Maths P2, Afr P1, Eng P2", days: [
+    { date:"2026-06-15", name:"MON", num:"15", month:"Jun", cls:"exam-day", content:[
+      ()=>exam("Maths P2 — 8am","e8"),
+      ()=>review("Afrikaans","Rev: Afr P1 (2d)","r32"),
+      ()=>study("English","study-english","Study English",1,"s41"),
+    
+      ()=>review("English","Rev: Eng P2 (4d)","r_e5"),
+    
+      ()=>review("Chem","Rev: Chem P2 (7d)","r_ch1"),
+    ]},
+    { date:"2026-06-16", name:"TUE", num:"16", month:"Jun", cls:"", content:[
+      ()=>review("Afrikaans","Rev: Afr P1 (1d)","r33"),
+      ()=>review("English","Rev: Eng P2 (3d)","r34"),
+      ()=>study("Physics","study-physics","Study Physics",1,"s42"),
+    
+      ()=>review("Life Sci","Rev: Life Sci P2 (7d)","r_l4"),
+    ]},
+    { date:"2026-06-17", name:"WED", num:"17", month:"Jun", cls:"exam-day", content:[
+      ()=>exam("Afr P1 — 8am","e9"),
+      ()=>review("English","Rev: Eng P2 (2d)","r35"),
+      ()=>study("Maths","study-maths","Study Maths",1,"s43"),
+    
+      ()=>review("CAT","Rev: CAT Theory (7d)","r_ct1"),
+    ]},
+    { date:"2026-06-18", name:"THU", num:"18", month:"Jun", cls:"", content:[
+      ()=>review("English","Rev: Eng P2 (1d)","r36"),
+      ()=>review("Chem","Rev: Chem P2 (4d)","r37"),
+      ()=>study("Physics","study-physics","Study Physics",1,"s44"),
+    ]},
+    { date:"2026-06-19", name:"FRI", num:"19", month:"Jun", cls:"exam-day", content:[
+      ()=>exam("English P2 — 8am","e10"),
+      ()=>review("Chem","Rev: Chem P2 (3d)","r38"),
+      ()=>study("Life Sci","study-lifesci","Study Life Sci",1,"s45"),
+    
+      ()=>review("Afrikaans","Rev: Afr P2 (4d)","r_a4"),
+    
+      ()=>review("Life Sci","Rev: Life Sci P2 (4d)","r_l5"),
+    ]},
+    { date:"2026-06-20", name:"SAT", num:"20", month:"Jun", cls:"weekend", content:[
+      ()=>review("Chem","Rev: Chem P2 (2d)","r39"),
+      ()=>review("Afrikaans","Rev: Afr P2 (3d)","r40"),
+      ()=>study("Chem","study-chem","Study Chemistry",2,"s46"),
+      ()=>study("Life Sci","study-lifesci","Study Life Sci",1.5,"s47"),
+    
+      ()=>review("Life Sci","Rev: Life Sci P2 (3d)","r_l6"),
+    
+      ()=>review("CAT","Rev: CAT Theory (4d)","r_ct2"),
+    ]},
+    { date:"2026-06-21", name:"SUN", num:"21", month:"Jun", cls:"weekend", content:[
+      ()=>church(),
+      ()=>review("Chem","Rev: Chem P2 (1d)","r41"),
+      ()=>review("Afrikaans","Rev: Afr P2 (2d)","r42"),
+      ()=>study("Chem","study-chem","Study Chemistry",1.5,"s48"),
+    
+      ()=>review("Life Sci","Rev: Life Sci P2 (2d)","r_l7"),
+    
+      ()=>review("CAT","Rev: CAT Theory (3d)","r_ct3"),
+    ]},
+  ]},
+
+  // Week 6: Mon 22 – Thu 26 Jun
+  { label: "Week 6 &mdash; 22&ndash;26 June", cols: 7, badge:"Final stretch!", days: [
+    { date:"2026-06-22", name:"MON", num:"22", month:"Jun", cls:"exam-day", content:[
+      ()=>exam("Chem P2 — 8am","e11"),
+      ()=>review("Afrikaans","Rev: Afr P2 (1d)","r43"),
+      ()=>review("Life Sci","Rev: Life Sci P2 (1d)","r44"),
+    
+      ()=>review("CAT","Rev: CAT Theory (2d)","r_ct4"),
+    ]},
+    { date:"2026-06-23", name:"TUE", num:"23", month:"Jun", cls:"exam-day", content:[
+      ()=>exam("Afr P2 — 8am","e12"),
+      ()=>exam("Life Sci P2 — 11am","e13"),
+      ()=>review("CAT","Rev: CAT Theory (1d)","r45"),
+    ]},
+    { date:"2026-06-24", name:"WED", num:"24", month:"Jun", cls:"exam-day", content:[
+      ()=>exam("CAT Theory — 8am","e14"),
+      ()=>free("Last exam done!"),
+    ]},
+    { date:"2026-06-25", name:"THU", num:"25", month:"Jun", cls:"done-day", content:[()=>free("Exams complete! &#127881;")]},
+    { date:"2026-06-26", name:"FRI", num:"26", month:"Jun", cls:"done-day", content:[()=>free("School closes &#127881;")]},
+    { date:"2026-06-27", name:"SAT", num:"27", month:"Jun", cls:"weekend", content:[]},
+    { date:"2026-06-28", name:"SUN", num:"28", month:"Jun", cls:"weekend", content:[]},
+  ]},
+];
+
+// Render all weeks
+document.addEventListener('DOMContentLoaded', () => {
+  const page = document.querySelector('.page');
+  const notesEl = document.getElementById('notes-section');
+
+  weeks.forEach(week => {
+    // Week header
+    const wh = document.createElement('div');
+    wh.className = 'week-header';
+    wh.innerHTML = `<span class="week-label">${week.label}</span>${week.badge ? `<span class="week-badge">${week.badge}</span>` : (week.note ? `<span style="font-size:9px;color:#78909C">${week.note}</span>` : '')}`;
+    page.insertBefore(wh, notesEl);
+
+    // Grid
+    const grid = document.createElement('div');
+    grid.className = `cal-grid cal-grid-${week.cols}`;
+
+    // Headers
+    week.days.forEach(day => {
+      const h = document.createElement('div');
+      h.className = 'day-head';
+      h.dataset.date = day.date;
+      h.innerHTML = `<div class="day-name">${day.name}</div><div class="day-num">${day.num}</div><div class="day-month">${day.month}</div>`;
+      grid.appendChild(h);
+    });
+
+    // Cells
+    week.days.forEach(day => {
+      const c = document.createElement('div');
+      c.className = `day-cell${day.cls ? ' ' + day.cls : ''}`;
+      c.dataset.date = day.date;
+      c.innerHTML = day.content.map(fn => fn()).join('');
+      grid.appendChild(c);
+    });
+
+    page.insertBefore(grid, notesEl);
+  });
+
+  restoreState();
+  markPastDays();
+  updateStats();
+});
+</script>
+
+
+<div class="targets-section">
+  <div class="targets-header">
+    <div>
+      <h2>&#127919; Exam Targets</h2>
+      <p class="targets-motivation">Every mark brings you closer to medicine. These aren't just numbers &mdash; they're the foundation of your future.</p>
+    </div>
+    <div class="mantra-box">
+      <div class="mantra-text">Memento Mori</div>
+      <div class="mantra-sub">Remember you will die &mdash; so make every study session count.</div>
+    </div>
+  </div>
+  <div class="targets-body">
+    <div class="targets-bars">
+      <div class="target-row">
+          <div class="target-subj">Maths</div>
+          <div class="target-bar-wrap">
+            <div class="target-bar" style="width:90%;background:linear-gradient(90deg,#E65100CC,#E65100)">
+              <span>90%</span>
+            </div>
+          </div>
+          <div class="target-pts">7/7</div>
+        </div>
+<div class="target-row">
+          <div class="target-subj">Physics</div>
+          <div class="target-bar-wrap">
+            <div class="target-bar" style="width:90%;background:linear-gradient(90deg,#C62828CC,#C62828)">
+              <span>90%</span>
+            </div>
+          </div>
+          <div class="target-pts">7/7</div>
+        </div>
+<div class="target-row">
+          <div class="target-subj">Chemistry</div>
+          <div class="target-bar-wrap">
+            <div class="target-bar" style="width:90%;background:linear-gradient(90deg,#7B1FA2CC,#7B1FA2)">
+              <span>90%</span>
+            </div>
+          </div>
+          <div class="target-pts">7/7</div>
+        </div>
+<div class="target-row">
+          <div class="target-subj">Life Sci</div>
+          <div class="target-bar-wrap">
+            <div class="target-bar" style="width:90%;background:linear-gradient(90deg,#2E7D32CC,#2E7D32)">
+              <span>90%</span>
+            </div>
+          </div>
+          <div class="target-pts">7/7</div>
+        </div>
+<div class="target-row">
+          <div class="target-subj">English</div>
+          <div class="target-bar-wrap">
+            <div class="target-bar" style="width:90%;background:linear-gradient(90deg,#1565C0CC,#1565C0)">
+              <span>90%</span>
+            </div>
+          </div>
+          <div class="target-pts">7/7</div>
+        </div>
+<div class="target-row">
+          <div class="target-subj">Afrikaans</div>
+          <div class="target-bar-wrap">
+            <div class="target-bar" style="width:95%;background:linear-gradient(90deg,#00695CCC,#00695C)">
+              <span>95%</span>
+            </div>
+          </div>
+          <div class="target-pts">7/7</div>
+        </div>
+<div class="target-row">
+          <div class="target-subj">CAT</div>
+          <div class="target-bar-wrap">
+            <div class="target-bar" style="width:95%;background:linear-gradient(90deg,#BF6900CC,#BF6900)">
+              <span>95%</span>
+            </div>
+          </div>
+          <div class="target-pts">7/7</div>
+        </div>
+
+    </div>
+    <div class="aps-box">
+      <div class="aps-title">Projected APS</div>
+      <div class="aps-score">42<span>/42</span></div>
+      <div class="aps-note">6 subjects at target %<br>(excl. CAT &amp; Life Orientation)</div>
+      <div class="aps-breakdown">
+        <div class="aps-row">
+              <span>Maths</span>
+              <span class="aps-dot-row"><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span></span>
+              <span>7/7</span>
+            </div>
+<div class="aps-row">
+              <span>Physics</span>
+              <span class="aps-dot-row"><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span></span>
+              <span>7/7</span>
+            </div>
+<div class="aps-row">
+              <span>Chemistry</span>
+              <span class="aps-dot-row"><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span></span>
+              <span>7/7</span>
+            </div>
+<div class="aps-row">
+              <span>Life Sci</span>
+              <span class="aps-dot-row"><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span></span>
+              <span>7/7</span>
+            </div>
+<div class="aps-row">
+              <span>English</span>
+              <span class="aps-dot-row"><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span></span>
+              <span>7/7</span>
+            </div>
+<div class="aps-row">
+              <span>Afrikaans</span>
+              <span class="aps-dot-row"><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span><span class="aps-dot filled"></span></span>
+              <span>7/7</span>
+            </div>
+
+      </div>
+      <div class="aps-req">Most SA med schools require <strong>40+ APS</strong></div>
+    </div>
+  </div>
+</div>
+<div id="notes-section">
+<div class="notes">
+  <h2>Study Plan Notes</h2>
+  <div class="notes-grid">
+    <div>
+      <div class="note-item"><strong>&#8635; 7-4-3-2-1 Spaced Repetition</strong><p>Each subject is reviewed 7, 4, 3, 2, and 1 day(s) before its exam. Day countdown shown in brackets. Proven to maximise long-term memory.</p></div>
+      <div class="note-item" style="margin-top:10px"><strong>&#9733; Priority: Maths &amp; Physics</strong><p>Every other day minimum, always first. Extra time on weekends — especially the Saturday before exam week.</p></div>
+    </div>
+    <div>
+      <div class="note-item"><strong>&#9744; Checkboxes + Hours</strong><p>Tick every session when done. Adjust the hrs field to how long you actually studied. Stats update live and save in your browser.</p></div>
+      <div class="note-item" style="margin-top:10px"><strong>&#9962; Church (Sundays 9:30am)</strong><p>All Sunday sessions are after 11am. You still get 3&ndash;4 slots in the afternoon.</p></div>
+    </div>
+    <div>
+      <div class="note-item"><strong>Week 4 (8&ndash;12 Jun) — Critical</strong><p>5 papers in 5 days. After each morning exam, use the afternoon for the next day's paper only. Don't spread thin.</p></div>
+      <div class="note-item" style="margin-top:10px"><strong>Today highlight + past days</strong><p>Today's column is highlighted in green. Past days grey out automatically every time you open the file.</p></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const SUBJ_COLORS = {
+  Maths:      { bg:'#FFF3E0', color:'#BF360C', dot:'#E65100' },
+  Physics:    { bg:'#FFEBEE', color:'#B71C1C', dot:'#C62828' },
+  Chem:       { bg:'#F3E5F5', color:'#4A148C', dot:'#7B1FA2' },
+  'Life Sci': { bg:'#F1F8E9', color:'#1B5E20', dot:'#2E7D32' },
+  English:    { bg:'#E3F2FD', color:'#0D47A1', dot:'#1565C0' },
+  Afrikaans:  { bg:'#E0F2F1', color:'#004D40', dot:'#00695C' },
+  CAT:        { bg:'#FFF8E1', color:'#BF6900', dot:'#F57F17' },
+};
+
+function loadState() { try { return JSON.parse(localStorage.getItem('tt_v3') || '{}'); } catch(e) { return {}; } }
+function saveState(s) { try { localStorage.setItem('tt_v3', JSON.stringify(s)); } catch(e) {} }
+
+function updateStats() {
+  const state = loadState();
+  const studyCbs = document.querySelectorAll('.study-cb');
+  const examCbs  = document.querySelectorAll('.exam-cb');
+  let done = 0, total = studyCbs.length, hours = 0;
+  const subjDone = {}, subjTotal = {};
+
+  studyCbs.forEach((cb, i) => {
+    const subj = cb.dataset.subj || cb.closest('[data-subj]')?.dataset.subj;
+    const evEl = cb.closest('.ev');
+    const hrsInput = evEl?.querySelector('.hrs-input');
+    const h = hrsInput ? (parseFloat(hrsInput.value) || 1) : 1;
+    if (subj) subjTotal[subj] = (subjTotal[subj] || 0) + 1;
+    if (cb.checked) {
+      done++; hours += h;
+      if (subj) subjDone[subj] = (subjDone[subj] || 0) + 1;
+      if (evEl) evEl.classList.add('checked');
+    } else {
+      if (evEl) evEl.classList.remove('checked');
+    }
+    state['cb_' + i] = cb.checked;
+    if (hrsInput) state['hrs_' + i] = hrsInput.value;
+  });
+
+  examCbs.forEach((cb, i) => {
+    const evEl = cb.closest('.ev');
+    if (cb.checked) { if (evEl) evEl.classList.add('checked'); }
+    else             { if (evEl) evEl.classList.remove('checked'); }
+    state['ex_' + i] = cb.checked;
+  });
+
+  saveState(state);
+
+  const pct = total > 0 ? Math.round((done/total)*100) : 0;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-left').textContent = total - done;
+  document.getElementById('stat-hours').textContent = (Math.round(hours*10)/10) + 'h';
+  document.getElementById('progress-pct').textContent = pct + '% complete';
+  document.getElementById('progress-fill').style.width = pct + '%';
+
+  const examsLeft = examCbs.length - document.querySelectorAll('.exam-cb:checked').length;
+  document.getElementById('stat-exams').textContent = examsLeft;
+
+  // Streak: days in a row that have at least one checked session (up to today)
+  const today = new Date(); today.setHours(0,0,0,0);
+  const dayMap = {};
+  studyCbs.forEach(cb => {
+    const cell = cb.closest('[data-date]');
+    if (!cell) return;
+    const d = cell.dataset.date;
+    if (!dayMap[d]) dayMap[d] = { done: 0, total: 0 };
+    dayMap[d].total++;
+    if (cb.checked) dayMap[d].done++;
+  });
+  let streak = 0;
+  const check = new Date(today);
+  for (let i = 0; i < 40; i++) {
+    const ds = check.toISOString().split('T')[0];
+    if (dayMap[ds] && dayMap[ds].done > 0) { streak++; check.setDate(check.getDate()-1); }
+    else if (check <= today) break;
+  }
+  document.getElementById('stat-streak').textContent = streak + (streak > 0 ? '🔥' : '');
+
+  // Subject pills
+  const pillsEl = document.getElementById('subj-pills');
+  pillsEl.innerHTML = '';
+  Object.keys(SUBJ_COLORS).forEach(subj => {
+    if (!subjTotal[subj]) return;
+    const c = SUBJ_COLORS[subj];
+    const d = subjDone[subj] || 0;
+    const t = subjTotal[subj];
+    const p = Math.round((d/t)*100);
+    const pill = document.createElement('span');
+    pill.className = 'subj-pill';
+    pill.style.cssText = `background:${c.bg};color:${c.color}`;
+    pill.innerHTML = `<span class="subj-dot" style="background:${c.dot}"></span>${subj} ${d}/${t} (${p}%)`;
+    pillsEl.appendChild(pill);
+  });
+}
+
+function restoreState() {
+  const state = loadState();
+  document.querySelectorAll('.study-cb').forEach((cb, i) => {
+    if (state['cb_' + i]) cb.checked = true;
+    const evEl = cb.closest('.ev');
+    const hrsInput = evEl?.querySelector('.hrs-input');
+    if (hrsInput && state['hrs_' + i]) hrsInput.value = state['hrs_' + i];
+  });
+  document.querySelectorAll('.exam-cb').forEach((cb, i) => {
+    if (state['ex_' + i]) cb.checked = true;
+  });
+}
+
+function markPastDays() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  document.querySelectorAll('[data-date]').forEach(el => {
+    const d = new Date(el.dataset.date);
+    if (d < today) {
+      if (el.classList.contains('day-head')) el.classList.add('past-head');
+      else el.classList.add('past-day');
+    } else if (d.getTime() === today.getTime()) {
+      if (el.classList.contains('day-head')) el.classList.add('today-head');
+      else el.classList.add('today-cell');
+    }
+  });
+}
+
+function resetAll() {
+  if (!confirm('Reset all progress? This cannot be undone.')) return;
+  document.querySelectorAll('.study-cb, .exam-cb').forEach(cb => { cb.checked = false; });
+  try { localStorage.removeItem('tt_v3'); } catch(e) {}
+  updateStats();
+}
+</script>
+</body>
+</html>
